@@ -1,11 +1,295 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Document</title>
+  <meta charset="UTF-8">
+  <title>Labyrinthe Géant</title>
+  <style>
+    body {
+      margin: 0;
+      width: 4840px;
+      height: 4840px;
+      position: relative;
+      overflow: hidden;
+      font-family: monospace;
+      background: white;
+      transform-origin: 0 0;
+    }
+    #joueur {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: black;
+      box-sizing: border-box;
+      z-index: 10;
+    }
+    .aile {
+      position: absolute;
+      width: 16px;
+      height: 4px;
+      background: black;
+      top: 10px;
+      display: none;
+      box-sizing: border-box;
+    }
+    #aile-g { left: -16px; transform: rotate(-20deg); }
+    #aile-d { right: -16px; transform: rotate(20deg); }
+    #joueur.en-vol { border: 2px solid white; }
+    #joueur.en-vol .aile { border: 1px solid white; }
+    .mur { position: absolute; background: black; z-index: 1; }
+    .coin { position: absolute; font-size: 16px; padding: 10px; z-index: 5; }
+    #hg { top: 30px; left: 30px; max-width: 580px; }
+    #bg { bottom: 30px; left: 30px; max-width: 580px; }
+    #hd { top: 30px; right: 30px; max-width: 580px; }
+    #bd { bottom: 260px; right: 40px; max-width: 580px; }
+    #coffre {
+      position: absolute;
+      bottom: 120px;
+      right: 140px;
+      width: 40px;
+      height: 30px;
+      border: 3px solid black;
+      background: white;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    #indice-e {
+      position: absolute;
+      bottom: 160px;
+      right: 115px;
+      font-size: 14px;
+      font-weight: bold;
+      display: none;
+      z-index: 6;
+    }
+    #texte-fin {
+      position: absolute;
+      bottom: 200px;
+      right: 40px;
+      font-size: 16px;
+      display: none;
+      z-index: 6;
+    }
+  </style>
 </head>
 <body>
-	
+
+  <!-- 1. DÉPART (Haut-Gauche) : Mets ton texte ici -->
+ <div id="hg" class="coin">
+    <p style="color: white;">try space</p>
+	<p style="margin: 5px 0 0 0;">try ↑ ↓ → ←</p>
+  </div>
+
+  <!-- 2. ÉTAPE 2 (Bas-Gauche) : Mets ton texte ici -->
+  <div id="bg" class="coin">Of course it was ChatGPT that did it...</div>
+
+  <!-- 3. ÉTAPE 3 (Haut-Droite) : Mets tes textes ici -->
+   <div id="hd" class="coin">
+    <p style="color: white;">nothing here...
+but at the beginning...</p>
+    <p style="margin: 5px 0 0 0;">cmd a?</p>
+  </div>
+
+  <!-- 4. ARRIVÉE (Bas-Droite) : Mets ton texte fixe ici -->
+  <div id="bd" class="coin">« I am no bird; and no net ensnares me: I am a free human being with an independent will. »
+— Charlotte Brontë, Jane Eyre
+</div>
+
+  <div id="indice-e">[E] Open the trunk</div>
+  <div id="texte-fin">You’ve found the wings!</div>
+  <div id="coffre">===</div>
+
+  <div id="joueur">
+    <div id="aile-g" class="aile"></div>
+    <div id="aile-d" class="aile"></div>
+  </div>
+
+  <div id="conteneur-murs"></div>
+
+  <script>
+    const conteneurMurs = document.getElementById('conteneur-murs');
+    const joueur = document.getElementById('joueur');
+    const coffre = document.getElementById('coffre');
+    const indiceE = document.getElementById('indice-e');
+    const texteFin = document.getElementById('texte-fin');
+
+    const CASE = 220, EP = 20, COLS = 22, ROWS = 22;
+    const TAILLE_MONDE = COLS * CASE;
+    const mursData = [];
+
+    function addMur(x, y, w, h) {
+      const d = document.createElement('div');
+      d.className = 'mur';
+      d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;`;
+      conteneurMurs.appendChild(d);
+      mursData.push({ x, y, w, h });
+    }
+
+    const grille = Array.from({ length: ROWS }, (_, r) =>
+      Array.from({ length: COLS }, (_, c) => ({ r, c, v: false, m: { N: 1, S: 1, E: 1, O: 1 } }))
+    );
+
+    // 1. Les 4 grandes salles ouvertes 3x3 (660x660px) dans chaque coin
+    function creerSalle(r0, c0) {
+      for (let r = r0; r < r0 + 3; r++) {
+        for (let c = c0; c < c0 + 3; c++) {
+          grille[r][c].v = true;
+          if (r > r0) grille[r][c].m.N = 0;
+          if (r < r0 + 2) grille[r][c].m.S = 0;
+          if (c > c0) grille[r][c].m.O = 0;
+          if (c < c0 + 2) grille[r][c].m.E = 0;
+        }
+      }
+    }
+
+    creerSalle(0, 0);   // Haut-Gauche
+    creerSalle(19, 0);  // Bas-Gauche
+    creerSalle(0, 19);  // Haut-Droite
+    creerSalle(19, 19); // Bas-Droite
+
+    // Suppression du 1er mur entouré en bleu (entrée ouverte de la salle Haut-Droite)
+    grille[0][18].m.E = grille[0][19].m.O = 0;
+    grille[1][18].m.E = grille[1][19].m.O = 0;
+    grille[2][18].m.E = grille[2][19].m.O = 0;
+
+    // 2. Couloir final en ligne droite tout à droite (colonne 21, s'arrête juste au-dessus de la salle Bas-Droite)
+    for (let r = 3; r <= 18; r++) {
+      grille[r][21].v = true;
+      grille[r][21].m.O = 1;
+      grille[r][21].m.N = 0;
+      grille[r][21].m.S = 0;
+    }
+
+    function genZone(c1, c2, r1, r2, sr, sc, seed) {
+      const pile = [grille[sr][sc]];
+      grille[sr][sc].v = true;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+      const dirs = [{ dr: -1, dc: 0, m: 'N', o: 'S' }, { dr: 1, dc: 0, m: 'S', o: 'N' }, { dr: 0, dc: 1, m: 'E', o: 'O' }, { dr: 0, dc: -1, m: 'O', o: 'E' }];
+
+      while (pile.length) {
+        const cur = pile[pile.length - 1];
+        const vois = dirs.map(d => ({ nr: cur.r + d.dr, nc: cur.c + d.dc, m: d.m, o: d.o }))
+          .filter(v => v.nr >= r1 && v.nr <= r2 && v.nc >= c1 && v.nc <= c2 && !grille[v.nr][v.nc].v);
+        if (vois.length) {
+          const ch = vois[Math.floor(rand() * vois.length)];
+          cur.m[ch.m] = 0;
+          grille[ch.nr][ch.nc].m[ch.o] = 0;
+          grille[ch.nr][ch.nc].v = true;
+          pile.push(grille[ch.nr][ch.nc]);
+        } else pile.pop();
+      }
+    }
+
+    // Parcours obligatoire : HG -> BG (passage obligé dans la salle) -> HD -> Fin
+    grille[2][2].m.S = grille[3][2].m.N = 0;
+    genZone(0, 6, 0, 21, 3, 2, 1337);
+    grille[18][2].m.S = grille[19][2].m.N = 0;
+
+    grille[21][6].m.E = grille[21][7].m.O = 0;
+    genZone(7, 13, 0, 21, 21, 7, 7331);
+    grille[0][13].m.E = grille[0][14].m.O = 0;
+    genZone(14, 21, 0, 2, 0, 14, 9001);
+    grille[2][21].m.S = grille[3][21].m.N = 0;
+
+    // Faux labyrinthe inaccessible
+    genZone(14, 20, 3, 21, 10, 17, 5555);
+
+    // Mur séparateur en bas pour forcer l'entrée dans la salle Bas-Gauche
+    grille[18][3].m.S = grille[19][3].m.N = 1;
+    grille[18][4].m.S = grille[19][4].m.N = 1;
+    grille[18][5].m.S = grille[19][5].m.N = 1;
+    grille[18][6].m.S = grille[19][6].m.N = 1;
+    for (let c = 2; c <= 6; c++) {
+      grille[21][c].m.E = 0;
+      grille[21][c + 1].m.O = 0;
+      if (c >= 3) { grille[21][c].m.N = 1; grille[20][c].m.S = 1; }
+    }
+
+    // Fermeture extérieure gauche de la salle Bas-Droite (sans le mur intérieur entouré en bleu)
+    grille[19][19].m.O = 1;
+    grille[20][19].m.O = 1;
+    grille[21][19].m.O = 1;
+
+    // Ouverture de l'entrée en haut à droite de la salle Bas-Droite (pour ne plus bloquer)
+    grille[18][21].m.S = 0;
+    grille[19][21].m.N = 0;
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const m = grille[r][c].m, px = c * CASE, py = r * CASE;
+        if (m.N && r > 0) addMur(px, py, CASE + EP, EP);
+        if (m.S && r < ROWS - 1) addMur(px, py + CASE, CASE + EP, EP);
+        if (m.O && c > 0) addMur(px, py, EP, CASE + EP);
+        if (m.E && c < COLS - 1) addMur(px + CASE, py, EP, CASE + EP);
+      }
+    }
+    addMur(TAILLE_MONDE - EP, 0, EP, TAILLE_MONDE);
+
+    // Joueur, Saut (Espace), Vol (Coffre E) & Dézoom naturel
+    let x = 300, y = 300, hSaut = 0, vSaut = 0, ailes = false, ouvert = false, zoom = 1;
+    const keys = {};
+
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+        keys[e.key] = true;
+      }
+      if (e.key === ' ' && hSaut === 0 && !ailes) vSaut = 13;
+
+      if ((e.key === 'e' || e.key === 'E') && !ouvert && Math.hypot(x - 4720, y - 4740) < 150) {
+        ouvert = ailes = true;
+        coffre.textContent = '[ ]';
+        indiceE.style.display = 'none';
+        texteFin.style.display = 'block';
+        document.getElementById('aile-g').style.display = 'block';
+        document.getElementById('aile-d').style.display = 'block';
+      }
+    });
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    function col(nx, ny, air) {
+      if (nx < 0 || ny < 0 || nx > TAILLE_MONDE - 24 || ny > TAILLE_MONDE - 24) return true;
+      return air ? false : mursData.some(m => nx < m.x + m.w && nx + 24 > m.x && ny < m.y + m.h && ny + 24 > m.y);
+    }
+
+    function loop() {
+      if (ailes) {
+        if (hSaut < 45) hSaut += 1.2;
+        zoom += (0.5 - zoom) * 0.03;
+        document.body.style.zoom = zoom;
+      } else if (hSaut > 0 || vSaut > 0) {
+        hSaut += vSaut;
+        vSaut -= 0.8;
+        if (hSaut <= 0) {
+          hSaut = col(x, y, false) ? 2 : 0;
+          vSaut = 0;
+        }
+      }
+
+      const vit = ailes ? 10 : 7;
+      let nx = x + (keys['ArrowRight'] ? vit : 0) - (keys['ArrowLeft'] ? vit : 0);
+      let ny = y + (keys['ArrowDown'] ? vit : 0) - (keys['ArrowUp'] ? vit : 0);
+      const air = hSaut > 0 || ailes;
+      if (!col(nx, y, air)) x = nx;
+      if (!col(x, ny, air)) y = ny;
+
+      joueur.style.left = x + 'px';
+      joueur.style.top = y + 'px';
+      joueur.style.transform = `scale(${1 + hSaut / 60})`;
+      joueur.classList.toggle('en-vol', air);
+      joueur.style.boxShadow = air ? `${hSaut * 0.4}px ${hSaut * 0.4}px 10px rgba(0,0,0,0.4)` : 'none';
+      indiceE.style.display = (!ouvert && Math.hypot(x - 4720, y - 4740) < 150) ? 'block' : 'none';
+
+      window.scrollTo(
+        x * zoom - window.innerWidth / 2 + 12 * zoom,
+        y * zoom - window.innerHeight / 2 + 12 * zoom
+      );
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
 </body>
 </html>
+
