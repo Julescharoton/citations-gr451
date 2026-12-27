@@ -1,32 +1,269 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page</title>
+  <style>
+    html {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    html::-webkit-scrollbar {
+      display: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 250vh; 
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+
+    body.dragging {
+      user-select: none;
+    }
+
+    #h1 {
+      display: none;
+      padding: 25px 10% 0 10%;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    #b1 {
+      background: transparent;
+      border: 1px solid #d0d0d0;
+      color: #555555;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    #b1:hover {
+      border-color: #222222;
+      color: #111111;
+    }
+
+    #t1 {
+      display: none;
+      margin-top: 14px;
+      font-size: 0.95rem;
+      color: #444444;
+      font-family: Arial, Helvetica, sans-serif;
+      font-style: italic;
+    }
+
+    #s1 {
+      padding: 60px 10% 20px 10%;
+      color: #222;
+      line-height: 1.6;
+    }
+
+    #s2 {
+      flex-grow: 1;
+      padding: 10px 10%;
+      color: #ffffff;
+      -webkit-text-fill-color: #ffffff;
+      font-size: 0.95rem;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #s2 div {
+      margin: 0;
+      padding: 1px 0;
+    }
+
+    #s3 {
+      padding: 20px 10% 60px 10%;
+      color: #222;
+      line-height: 1.6;
+    }
+
+    #x9 {
+      position: fixed;
+      top: 4px;
+      right: 4px;
+      width: 8px;
+      height: 160px;
+      background-color: #c1c1c1;
+      border-radius: 10px;
+      cursor: ew-resize;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      transition: background-color 0.2s;
+      z-index: 9999;
+      box-sizing: border-box;
+    }
+
+    #x9:hover, #x9.a1 {
+      background-color: #a8a8a8;
+    }
+
+    #k4 {
+      position: absolute;
+      left: 25px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 75vw;
+      pointer-events: none;
+    }
+
+    blockquote {
+      font-size: 1.25rem;
+      font-style: italic;
+      color: #ffffff;
+      line-height: 1.45;
+      margin: 0 0 8px 0;
+    }
+
+    cite {
+      font-size: 0.9rem;
+      font-style: normal;
+      color: #eeeeee;
+      letter-spacing: 0.5px;
+    }
+  </style>
 </head>
 <body>
-	
-	<!-- 1. DÉPART (Haut-Gauche) : Mets ton texte ici -->
- <div id="hg" class="coin">
-    <p style="color: white; background: ">try space</p>
-    <p style="margin: 5px 0 0 0;">try ↑ ↓ → ←</p>
+
+  <div>
+    <div id="h1">
+      <button id="b1">Hint</button>
+      <div id="t1">It's the only thing that moves.</div>
+    </div>
+
+    <div id="s1">
+      <p>This one’s not easy.</p>
+    </div>
   </div>
 
-  <!-- 2. ÉTAPE 2 (Bas-Gauche) : Mets ton texte ici -->
-  <div id="bg" class="coin">Of course it was ChatGPT that did it...</div>
+  <div id="s2"></div>
 
-  <!-- 3. ÉTAPE 3 (Haut-Droite) : Mets tes textes ici -->
-   <div id="hd" class="coin">
-    <p style="color: white; background: ">nothing here...
-but at the beginning...</p>
-    <p style="margin: 5px 0 0 0;">cmd a?</p>
+  <div id="s3">
+    <p>Not much info, huh?</p>
   </div>
 
-  <!-- 4. ARRIVÉE (Bas-Droite) : Mets ton texte fixe ici -->
-  <div id="bd" class="coin">COIN BAS-DROITE : Sortie du labyrinthe !</div>
+  <div id="x9">
+    <div id="k4">
+      <blockquote>« A user interface is like a joke. If you have to explain it, it's not that good. »</blockquote>
+      <cite>— Martin LeBlanc</cite>
+    </div>
+  </div>
 
+  <script>
+    const bar = document.getElementById('x9');
+    const zoneIndice = document.getElementById('h1');
+    const btnIndice = document.getElementById('b1');
+    const texteIndice = document.getElementById('t1');
+    const zoneRepetition = document.getElementById('s2');
+    let isDragging = false;
 
+    const roasts = [
+      "Not this time mister...",
+      "Ah broooo seriously??",
+      "Hahaha got you!",
+      "Did you really think I'd use the exact same trick twice?",
+      "Ctrl+A / Cmd+A? So predictable...",
+      "Bro really pressed Cmd+A immediately...",
+      "Nice try, detective.",
+      "You thought you cracked the code huh?",
+      "Nope, nothing to see here!",
+      "I knew you were gonna do this.",
+      "Too slow, try harder.",
+      "Seriously bro, same move again?",
+      "Hahaha caught in 4K!",
+      "Not today my friend.",
+      "Keep scrolling, nothing here.",
+      "You fell right into the trap.",
+      "Bro really thought he was a genius for pressing Cmd+A...",
+      "Wrong spot, keep looking!",
+      "Almost... actually no, not even close.",
+      "I'm two steps ahead of you."
+    ];
+
+    const derniereLigneDifferente = "Okay okay stop reading this, go click the Hint button at the top.";
+    const nombreDeLignes = 120;
+
+    for (let i = 0; i < nombreDeLignes; i++) {
+      const ligne = document.createElement('div');
+      ligne.textContent = roasts[i % roasts.length];
+      zoneRepetition.appendChild(ligne);
+    }
+
+    const derniereLigne = document.createElement('div');
+    derniereLigne.textContent = derniereLigneDifferente;
+    zoneRepetition.appendChild(derniereLigne);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        zoneIndice.style.display = 'block';
+      }
+    });
+
+    btnIndice.addEventListener('click', () => {
+      texteIndice.style.display = (texteIndice.style.display === 'block') ? 'none' : 'block';
+    });
+
+    const updateScrollPosition = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      
+      if (docHeight <= 0) return;
+
+      const scrollPercent = scrollTop / docHeight;
+      const maxTop = window.innerHeight - bar.offsetHeight - 8;
+      const newTop = 4 + (scrollPercent * maxTop);
+      
+      bar.style.top = newTop + 'px';
+    };
+
+    window.addEventListener('scroll', updateScrollPosition);
+    window.addEventListener('resize', updateScrollPosition);
+    updateScrollPosition();
+
+    const startDrag = () => {
+      isDragging = true;
+      bar.classList.add('a1');
+      document.body.classList.add('d0');
+    };
+
+    const onDrag = (e) => {
+      if (!isDragging) return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const distanceFromRight = window.innerWidth - clientX;
+      const maxWidth = window.innerWidth * 0.85;
+      const newWidth = Math.max(8, Math.min(distanceFromRight + 4, maxWidth));
+      
+      bar.style.width = newWidth + 'px';
+    };
+
+    const stopDrag = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      bar.classList.remove('a1');
+      document.body.classList.remove('d0');
+    };
+
+    bar.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', onDrag);
+    window.addEventListener('mouseup', stopDrag);
+
+    bar.addEventListener('touchstart', startDrag);
+    window.addEventListener('touchmove', onDrag);
+    window.addEventListener('touchend', stopDrag);
+  </script>
 
 </body>
 </html>
