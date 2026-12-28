@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page</title>
+
+  <link rel="stylesheet" href="thebutton.css">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #center-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #111111;
+      text-align: center;
+      line-height: 1.5;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .falling-emoji {
+      position: fixed;
+      top: 0;
+      left: 0;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 112px;
+      width: 112px;
+      height: 112px;
+      line-height: 112px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      will-change: transform, opacity;
+      transition: opacity 0.6s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="center-text">
+    Cmd + A is very useful, don't hesitate to spam it.
+  </div>
+
+  <script>
+    const emojiList = [
+      "🔍", "🔓", "🧮", "📁", "📤", "🛎️", "⛓️‍💥", "💿",
+      "🛟", "  ", "🫖", "🥧", "🥠", "🍅", "🐟", "🅰️",
+      "📶", "↙️", "®️", "📣", "✅", "🎉", "🫒", "🌶️"
+    ];
+
+    let bag = [];
+    let lastEmoji = null;
+
+    function getNextEmoji() {
+      if (bag.length === 0) {
+        bag = [...emojiList];
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        if (bag[bag.length - 1] === lastEmoji && bag.length > 1) {
+          [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+        }
+      }
+      lastEmoji = bag.pop();
+      return lastEmoji;
+    }
+
+    let balls = [];
+    const radius = 54;
+    const gravity = 0.55;
+    const bounce = 0.45;
+    const friction = 0.98;
+    let minutePassed = false;
+    let checkInterval = null;
+
+    function spawnEmoji() {
+      const el = document.createElement('div');
+      el.className = 'falling-emoji';
+      el.textContent = getNextEmoji();
+      document.body.appendChild(el);
+
+      const startX = radius + Math.random() * (window.innerWidth - radius * 2);
+      const startY = -120 - Math.random() * 60;
+
+      balls.push({
+        el: el,
+        x: startX,
+        y: startY,
+        vx: (Math.random() - 0.5) * 14,
+        vy: 1 + Math.random() * 6,
+        angle: (Math.random() - 0.5) * 360,
+        vAngle: (Math.random() - 0.5) * 14,
+        spawnTime: Date.now()
+      });
+
+      if (!checkInterval) {
+        setTimeout(() => {
+          minutePassed = true;
+        }, 60000);
+
+        checkInterval = setInterval(() => {
+          if (!minutePassed || balls.length === 0) return;
+
+          const now = Date.now();
+          const touchedTop = balls.some(b => (now - b.spawnTime > 1500) && (b.y <= radius + 15));
+
+          if (touchedTop) {
+            clearAllEmojis();
+          }
+        }, 500);
+      }
+    }
+
+    function clearAllEmojis() {
+      const toRemove = [...balls];
+      balls = [];
+      minutePassed = false;
+      clearInterval(checkInterval);
+      checkInterval = null;
+
+      toRemove.forEach(b => {
+        b.el.style.opacity = '0';
+        setTimeout(() => b.el.remove(), 600);
+      });
+    }
+
+    function updatePhysics() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+
+        b.vy += gravity;
+        b.vx *= friction;
+        b.x += b.vx;
+        b.y += b.vy;
+        b.angle += b.vAngle;
+        b.vAngle *= 0.96;
+
+        if (b.x < radius) {
+          b.x = radius;
+          b.vx = Math.abs(b.vx) * bounce;
+        } else if (b.x > w - radius) {
+          b.x = w - radius;
+          b.vx = -Math.abs(b.vx) * bounce;
+        }
+
+        if (b.y > h - radius) {
+          b.y = h - radius;
+          b.vy = -Math.abs(b.vy) * bounce;
+          b.vx *= 0.85;
+          b.vAngle *= 0.7;
+        }
+      }
+
+      const minDist = radius * 1.9;
+      for (let step = 0; step < 3; step++) {
+        for (let i = 0; i < balls.length; i++) {
+          for (let j = i + 1; j < balls.length; j++) {
+            const b1 = balls[i];
+            const b2 = balls[j];
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > 0 && dist < minDist) {
+              const overlap = (minDist - dist) * 0.5;
+              const nx = dx / dist;
+              const ny = dy / dist;
+
+              b1.x -= nx * overlap;
+              b1.y -= ny * overlap;
+              b2.x += nx * overlap;
+              b2.y += ny * overlap;
+
+              const rvx = b2.vx - b1.vx;
+              const rvy = b2.vy - b1.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+
+              if (velAlongNormal < 0) {
+                const imp = -(1 + bounce) * velAlongNormal * 0.5;
+                b1.vx -= imp * nx;
+                b1.vy -= imp * ny;
+                b2.vx += imp * nx;
+                b2.vy += imp * ny;
+              }
+            }
+          }
+        }
+      }
+
+      for (let b of balls) {
+        b.el.style.transform = `translate3d(${b.x - radius}px, ${b.y - radius}px, 0) rotate(${b.angle}deg)`;
+      }
+
+      requestAnimationFrame(updatePhysics);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        spawnEmoji();
+      }
+    });
+
+    updatePhysics();
+  </script>
+
+  <div class="menu-bas">
+    <a href="18.html">←</a>
+    <a href="index.html">Home</a>
+    <a href="index.html">→</a>
+  </div>
+
+</body>
+</html>

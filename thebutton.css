@@ -1,38 +1,30 @@
-.nav-pill {
+.menu-bas {
   position: fixed;
   bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
+  left: 24px;
+  display: flex;
   background-color: #ffffff;
-  border: 1px solid #d0d0d0;
-  border-radius: 30px;
-  overflow: hidden;
-  font-family: Arial, Helvetica, sans-serif;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-  z-index: 9998;
+  border: 2px solid #222222;
+  border-radius: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  z-index: 999999;
 }
 
-.nav-pill a {
+.menu-bas a {
   text-decoration: none;
-  color: #333333;
-  font-size: 0.85rem;
-  padding: 9px 18px;
-  transition: background-color 0.2s, color 0.2s;
+  color: #222222;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 10px 18px;
+  transition: background-color 0.15s, color 0.15s;
   user-select: none;
 }
 
-.nav-pill a:hover {
-  background-color: #f2f2f2;
-  color: #000000;
+.menu-bas a:hover {
+  background-color: #222222;
+  color: #ffffff;
 }
 
-.nav-pill a:not(:last-child) {
-  border-right: 1px solid #e0e0e0;
-}
-
-.nav-pill a.disabled {
-  color: #cccccc;
-  pointer-events: none;
+.menu-bas a:not(:last-child) {
+  border-right: 2px solid #222222;
 }

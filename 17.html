@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page</title>
+
+  <link rel="stylesheet" href="thebutton.css">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .fake-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 32px;
+      pointer-events: none;
+      z-index: 9999;
+      will-change: transform;
+    }
+
+    #center-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.1rem;
+      color: #222222;
+      text-align: center;
+      line-height: 1.6;
+      z-index: 1;
+    }
+
+    .hidden-note {
+      font-size: 0.95rem;
+      color: #ffffff;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="center-text">
+    <p style="margin: 0 0 14px 0;">
+      « Bugs fly in such crazy loops and zigzags. I wonder why they don't get dizzy and barf. »<br>
+      — Bill Watterson
+    </p>
+    <p class="hidden-note">
+      Relax, no need for Cmd+A this time... your eyes hurt enough already.
+    </p>
+  </div>
+
+  <script>
+    const nombreDeCurseurs = 180;
+    const cursors = [];
+
+    const cursorSVG = `
+      <svg width="32" height="32" viewBox="0 0 28 28" fill="none" xmlns="http://w3.org">
+        <path d="M8.2 4.5V20.5L11.8 17.1L14.5 23.2L17.1 22.1L14.4 16H19.5L8.2 4.5Z" fill="#000000" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    for (let i = 0; i < nombreDeCurseurs; i++) {
+      const el = document.createElement('div');
+      el.className = 'fake-cursor';
+      el.innerHTML = cursorSVG;
+      document.body.appendChild(el);
+
+      cursors.push({
+        el: el,
+        cx: Math.random() * window.innerWidth,
+        cy: Math.random() * window.innerHeight,
+        radius: 25 + Math.random() * 90,
+        angle: Math.random() * Math.PI * 2,
+        speed: (0.04 + Math.random() * 0.08) * (Math.random() < 0.5 ? 1 : -1),
+        driftX: (Math.random() - 0.5) * 1.5,
+        driftY: (Math.random() - 0.5) * 1.5,
+        nextChange: 40 + Math.random() * 120
+      });
+    }
+
+    function animate() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      for (let c of cursors) {
+        c.nextChange--;
+
+        if (c.nextChange <= 0) {
+          c.radius = 20 + Math.random() * 100;
+          c.speed = (0.04 + Math.random() * 0.09) * (Math.random() < 0.5 ? 1 : -1);
+          c.driftX = (Math.random() - 0.5) * 2;
+          c.driftY = (Math.random() - 0.5) * 2;
+          c.nextChange = 50 + Math.random() * 140;
+        }
+
+        c.angle += c.speed;
+        c.cx += c.driftX;
+        c.cy += c.driftY;
+
+        if (c.cx < 50) c.driftX = Math.abs(c.driftX);
+        if (c.cx > w - 50) c.driftX = -Math.abs(c.driftX);
+        if (c.cy < 50) c.driftY = Math.abs(c.driftY);
+        if (c.cy > h - 50) c.driftY = -Math.abs(c.driftY);
+
+        const x = Math.max(0, Math.min(w - 32, c.cx + Math.cos(c.angle) * c.radius));
+        const y = Math.max(0, Math.min(h - 32, c.cy + Math.sin(c.angle) * c.radius));
+
+        c.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+
+  <div class="menu-bas">
+    <a href="16.html">←</a>
+    <a href="index.html">Home</a>
+    <a href="18.html">→</a>
+  </div>
+
+</body>
+</html>
